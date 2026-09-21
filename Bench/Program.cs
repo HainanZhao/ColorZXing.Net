@@ -92,6 +92,7 @@ internal static class Program
         time("Gray v1 row-copy (current)          ", () => RowCopyGray(bitmap, bufD));
         time("Gray v2 unsafe pointers             ", () => UnsafeGray(bitmap, bufD));
         time("Gray v3 SIMD Ssse3 shuffle          ", () => SimdGray(bitmap, bufD));
+        QrCoreImageBenchmark.Run(bufD, W, H, Iterations);
 
         var sw = Stopwatch.StartNew();
         for (int i = 0; i < Iterations; i++) ColorZXingRGB.DecodeLegacy(bitmap);
