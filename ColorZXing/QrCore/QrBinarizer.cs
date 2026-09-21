@@ -8,7 +8,7 @@ namespace ColorZXing.QrCore;
 /// </summary>
 // Algorithm structure adapted from zxing-cpp/core/src/HybridBinarizer.cpp (v3.1.1),
 // Copyright 2016 Nu-book Inc. and ZXing authors, SPDX-License-Identifier: Apache-2.0.
-public static class QrBinarizer
+public static unsafe class QrBinarizer
 {
     private const int BlockSize = 8;
     private const int WindowSize = 40;
@@ -106,6 +106,11 @@ public static class QrBinarizer
                         if (value < min) min = value;
                         if (value > max) max = value;
                     }
+                    // Once the full byte range is observed, no later sample can
+                    // change this block's threshold. QR rasters commonly hit this
+                    // path in the first one or two rows.
+                    if (min == 0 && max == 255)
+                        break;
                 }
                 var threshold = max - min > MinimumDynamicRange ? (byte)((max + min) / 2) : (byte)0;
                 thresholds[by * subWidth + bx] = threshold;
@@ -117,20 +122,30 @@ public static class QrBinarizer
         SmoothAndFill(thresholds, subWidth, subHeight);
 
         var matrix = new BinaryMatrix(image.Width, image.Height);
-        for (var by = 0; by < subHeight; by++)
+        fixed (byte* sourcePtr = source)
+        fixed (byte* destinationPtr = matrix.MutableBytes)
         {
-            var y0 = Math.Min(by * BlockSize, image.Height - BlockSize);
-            for (var bx = 0; bx < subWidth; bx++)
+            for (var by = 0; by < subHeight; by++)
             {
-                var x0 = Math.Min(bx * BlockSize, image.Width - BlockSize);
-                var threshold = thresholds[by * subWidth + bx];
-                var count = Math.Min(BlockSize, image.Width - x0);
-                for (var y = y0; y < y0 + BlockSize && y < image.Height; y++)
-                    ThresholdGray(source.Slice(y * image.RowStride + x0, count),
-                        matrix.MutableBytes.Slice(y * image.Width + x0, count), threshold);
+                var y0 = Math.Min(by * BlockSize, image.Height - BlockSize);
+                for (var bx = 0; bx < subWidth; bx++)
+                {
+                    var x0 = Math.Min(bx * BlockSize, image.Width - BlockSize);
+                    var threshold = thresholds[by * subWidth + bx];
+                    var count = Math.Min(BlockSize, image.Width - x0);
+                    for (var y = y0; y < y0 + BlockSize && y < image.Height; y++)
+                        ThresholdGray(sourcePtr + y * image.RowStride + x0,
+                            destinationPtr + y * image.Width + x0, count, threshold);
+                }
             }
         }
         return matrix;
+    }
+
+    private static void ThresholdGray(byte* source, byte* destination, int length, byte threshold)
+    {
+        for (var i = 0; i < length; i++)
+            destination[i] = source[i] <= threshold ? (byte)1 : (byte)0;
     }
 
     public static ZXing.Common.BitMatrix BinarizeToBitMatrix(in LuminanceView image)
