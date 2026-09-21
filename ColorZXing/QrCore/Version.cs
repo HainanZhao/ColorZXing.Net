@@ -46,7 +46,6 @@ namespace ColorZXing.QrCore
         private readonly int[] alignmentPatternCenters;
         private readonly ECBlocks[] ecBlocks;
         private readonly int totalCodewords;
-        private BitMatrix functionPattern;
 
         private Version(int versionNumber, int[] alignmentPatternCenters, params ECBlocks[] ecBlocks)
         {
@@ -191,9 +190,6 @@ namespace ColorZXing.QrCore
         /// <summary> See ISO 18004:2006 Annex E</summary>
         internal BitMatrix buildFunctionPattern()
         {
-            var cached = functionPattern;
-            if (cached != null)
-                return cached;
             int dimension = DimensionForVersion;
             BitMatrix bitMatrix = new BitMatrix(dimension);
 
@@ -232,7 +228,6 @@ namespace ColorZXing.QrCore
                 bitMatrix.setRegion(0, dimension - 11, 6, 3);
             }
 
-            functionPattern = bitMatrix;
             return bitMatrix;
         }
 

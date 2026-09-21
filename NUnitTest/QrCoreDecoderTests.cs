@@ -8,6 +8,7 @@ using ZXing.QrCode;
 namespace NUnitTest
 {
     [TestFixture]
+    [NonParallelizable]
     public class QrCoreDecoderTests
     {
         private static BitMatrix Encode(string value, string ec = "M", int mask = -1)
@@ -48,6 +49,7 @@ namespace NUnitTest
             Assert.That(result.Text, Is.EqualTo("error correction survives"));
             Assert.That(result.ErrorsCorrected, Is.GreaterThan(0));
         }
+
 
     }
 }
